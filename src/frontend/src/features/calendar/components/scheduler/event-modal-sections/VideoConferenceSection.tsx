@@ -16,6 +16,8 @@ interface VideoConferenceSectionProps {
   alwaysOpen?: boolean;
   isExpanded?: boolean;
   onToggle?: () => void;
+  /** Show the link only, without the actions to change it. */
+  readOnly?: boolean;
 }
 
 export const VideoConferenceSection = ({
@@ -25,6 +27,7 @@ export const VideoConferenceSection = ({
   alwaysOpen,
   isExpanded,
   onToggle,
+  readOnly = false,
 }: VideoConferenceSectionProps) => {
   const { t } = useTranslation();
   const [isEditing, setIsEditing] = useState(false);
@@ -66,8 +69,8 @@ export const VideoConferenceSection = ({
       return (
         <VisioLinkDisplay
           url={safeUrl}
-          onEdit={() => setIsEditing(true)}
-          onRemove={() => onChange("")}
+          onEdit={readOnly ? undefined : () => setIsEditing(true)}
+          onRemove={readOnly ? undefined : () => onChange("")}
         />
       );
     }
