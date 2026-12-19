@@ -51,6 +51,8 @@ export const VideoConferenceSection = ({
     setIsEditing(false);
   };
 
+  if (readOnly && !safeUrl) return null;
+
   const renderContent = () => {
     // First, so that a link in edition shows again if the calendar becomes
     // read-only.

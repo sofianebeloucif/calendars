@@ -107,6 +107,10 @@ const buttonLabels = () =>
   Array.from(document.body.querySelectorAll("button")).map((b) => b.textContent?.trim());
 const visioLink = () => document.body.querySelector('a[href="https://visio.example.com/room"]');
 const button = (label: string) => document.body.querySelector(`button[aria-label="${label}"]`);
+const visioInput = () =>
+  document.body.querySelector(
+    'input[placeholder="calendar.event.sections.customVisioPlaceholder"]',
+  );
 const titleInput = () =>
   document.body.querySelector<HTMLInputElement>('input[value="Team meeting"]');
 
@@ -163,6 +167,21 @@ describe("EventModal of a read-only calendar", () => {
 
     expect(visioLink()).not.toBeNull();
     expect(button("calendar.event.sections.cancelCustomVisio")).toBeNull();
+  });
+
+  it("hides an empty visio section when the calendar becomes read-only", async () => {
+    await renderModal(own.url);
+    act(() =>
+      button("calendar.event.sections.removeVisio")?.dispatchEvent(
+        new MouseEvent("click", { bubbles: true }),
+      ),
+    );
+    expect(visioInput()).not.toBeNull();
+
+    await renderModal(own.url, meeting, [{ ...own, readOnly: true }, shared]);
+
+    expect(visioLink()).toBeNull();
+    expect(visioInput()).toBeNull();
   });
 
   it("hides the guest list setting from the organizer", async () => {
