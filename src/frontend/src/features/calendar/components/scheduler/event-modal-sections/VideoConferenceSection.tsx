@@ -52,6 +52,10 @@ export const VideoConferenceSection = ({
   };
 
   const renderContent = () => {
+    // First, so that a link in edition shows again if the calendar becomes
+    // read-only.
+    if (readOnly && safeUrl) return <VisioLinkDisplay url={safeUrl} />;
+
     if (isEditing || (!safeUrl && !baseUrl)) {
       // Without a link or a visio service, there is nothing to go back to.
       const canCancel = !!safeUrl || !!baseUrl;
@@ -69,8 +73,8 @@ export const VideoConferenceSection = ({
       return (
         <VisioLinkDisplay
           url={safeUrl}
-          onEdit={readOnly ? undefined : () => setIsEditing(true)}
-          onRemove={readOnly ? undefined : () => onChange("")}
+          onEdit={() => setIsEditing(true)}
+          onRemove={() => onChange("")}
         />
       );
     }

@@ -78,7 +78,7 @@ afterEach(() => {
   container.remove();
 });
 
-const renderModal = async (calendarUrl: string, event = meeting) => {
+const renderModal = async (calendarUrl: string, event = meeting, calendars = [own, shared]) => {
   const i18n = createInstance();
   await i18n.init({ lng: "en", resources: {} });
   await act(async () =>
@@ -90,7 +90,7 @@ const renderModal = async (calendarUrl: string, event = meeting) => {
             mode="edit"
             event={event}
             calendarUrl={calendarUrl}
-            calendars={[own, shared]}
+            calendars={calendars}
             adapter={adapter}
             onSave={vi.fn()}
             onDelete={vi.fn()}
@@ -148,6 +148,21 @@ describe("EventModal of a read-only calendar", () => {
     expect(visioLink()).not.toBeNull();
     expect(button("calendar.event.sections.editVisio")).toBeNull();
     expect(button("calendar.event.sections.removeVisio")).toBeNull();
+  });
+
+  it("shows the visio link again when the calendar becomes read-only", async () => {
+    await renderModal(own.url);
+    act(() =>
+      button("calendar.event.sections.editVisio")?.dispatchEvent(
+        new MouseEvent("click", { bubbles: true }),
+      ),
+    );
+    expect(visioLink()).toBeNull();
+
+    await renderModal(own.url, meeting, [{ ...own, readOnly: true }, shared]);
+
+    expect(visioLink()).not.toBeNull();
+    expect(button("calendar.event.sections.cancelCustomVisio")).toBeNull();
   });
 
   it("hides the guest list setting from the organizer", async () => {
