@@ -16,6 +16,7 @@ import { addToast, ToasterItem } from "@/features/ui/components/toaster/Toaster"
 import { DeleteEventModal } from "./DeleteEventModal";
 import { RecurringEditModal } from "./RecurringEditModal";
 import { useEventForm } from "./hooks/useEventForm";
+import { useGroupAttendees } from "./hooks/useGroupAttendees";
 import { DateTimeSection } from "./event-modal-sections/DateTimeSection";
 import { RecurrenceSection } from "./event-modal-sections/RecurrenceSection";
 import { LocationSection } from "./event-modal-sections/LocationSection";
@@ -165,6 +166,13 @@ export const EventModal = ({
         ? mergeAttendeeEdits(attendees, form.attendees, organizer, previousOrganizer)
         : attendees,
     );
+  const attendeesOrganizerEmail = organizer?.email ?? user?.email;
+  // A save before the members of a group arrive leaves them out.
+  const groups = useGroupAttendees(shownAttendees, setShownAttendees, attendeesOrganizerEmail);
+  const { cancelAll: cancelAllGroups } = groups;
+  useEffect(() => {
+    if (!isOpen) cancelAllGroups();
+  }, [isOpen, cancelAllGroups]);
 
   // Defensive fallback to keep a valid selection when the caller did
   // not pass one (e.g. "new event" from a context with no default
@@ -384,6 +392,16 @@ export const EventModal = ({
     [t, availableResources.length, isSchedulingEnabled],
   );
 
+  // The Save button and Enter in the title share this guard.
+  const canSave =
+    !isLoading &&
+    !!form.title.trim() &&
+    !!form.selectedCalendarUrl &&
+    !hasInvalidDateRange &&
+    !attendeesPendingInvalid &&
+    groups.pending.length === 0 &&
+    groups.failed.length === 0;
+
   return (
     <>
       <Modal
@@ -419,13 +437,7 @@ export const EventModal = ({
                   color="brand"
                   icon={isLoading ? <Spinner size="sm" /> : undefined}
                   onClick={handleSave}
-                  disabled={
-                    isLoading ||
-                    !form.title.trim() ||
-                    !form.selectedCalendarUrl ||
-                    hasInvalidDateRange ||
-                    attendeesPendingInvalid
-                  }
+                  disabled={!canSave}
                 >
                   {t("calendar.event.save")}
                 </Button>
@@ -445,14 +457,6 @@ export const EventModal = ({
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault();
-                  // Submit on Enter, mirroring the Save button's guard so
-                  // we never create an invalid event.
-                  const canSave =
-                    !isLoading &&
-                    form.title.trim() &&
-                    form.selectedCalendarUrl &&
-                    !hasInvalidDateRange &&
-                    !attendeesPendingInvalid;
                   if (canSave) handleSave();
                 }
               }}
@@ -522,10 +526,11 @@ export const EventModal = ({
               <AttendeesSection
                 attendees={shownAttendees}
                 onChange={setShownAttendees}
-                organizerEmail={organizer?.email ?? user?.email}
+                organizerEmail={attendeesOrganizerEmail}
                 organizer={organizer}
                 lockedEmail={previousOrganizer?.email}
                 onPendingInvalidChange={setAttendeesPendingInvalid}
+                groups={groups}
                 alwaysOpen
               />
               {form.attendees.length > 0 && (
