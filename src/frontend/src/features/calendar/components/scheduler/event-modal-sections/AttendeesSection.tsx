@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { AttendeesInput } from "../AttendeesInput";
+import type { GroupAttendees } from "../hooks/useGroupAttendees";
 import { SectionRow } from "./SectionRow";
 import { Icon, IconType } from "@gouvfr-lasuite/ui-components";
 
@@ -15,6 +16,7 @@ interface AttendeesSectionProps {
   isExpanded?: boolean;
   onToggle?: () => void;
   onPendingInvalidChange?: (invalid: boolean) => void;
+  groups: GroupAttendees;
   readOnly?: boolean;
 }
 
@@ -28,6 +30,7 @@ export const AttendeesSection = ({
   isExpanded,
   onToggle,
   onPendingInvalidChange,
+  groups,
   readOnly,
 }: AttendeesSectionProps) => {
   const { t } = useTranslation();
@@ -49,6 +52,7 @@ export const AttendeesSection = ({
         organizer={organizer}
         lockedEmail={lockedEmail}
         onPendingInvalidChange={onPendingInvalidChange}
+        groups={groups}
         readOnly={readOnly}
       />
     </SectionRow>

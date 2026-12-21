@@ -25,7 +25,7 @@ const stable = vi.hoisted(() => ({
   auth: { user: { email: "guest@example.com", full_name: "Guest" } },
   context: { hiddenCalendars: [], visibleCalendarUrls: new Set<string>() },
   resources: { resources: [] },
-  search: { data: [], isLoading: false },
+  search: { data: [], isLoading: false, isStale: false },
   config: { config: {} },
 }));
 
@@ -34,7 +34,9 @@ vi.mock("@/features/calendar/contexts", () => ({ useCalendarContext: () => stabl
 vi.mock("@/features/resources/api/useResourcePrincipals", () => ({
   useResourcePrincipals: () => stable.resources,
 }));
-vi.mock("@/features/users/hooks/useUserSearch", () => ({ useUserSearch: () => stable.search }));
+vi.mock("@/features/contacts/hooks/useContactSearch", () => ({
+  useContactSearch: () => stable.search,
+}));
 vi.mock("@/features/config/ConfigProvider", () => ({ useConfig: () => stable.config }));
 vi.mock("@/hooks/useIsMobile", () => ({ useIsMobile: () => false }));
 vi.mock("@/hooks/useFeatureFlag", async (importOriginal) => ({
