@@ -283,14 +283,16 @@ export function AttendeesInput({
           <Badge key={group.id} type="neutral" className="attendees-input__pill">
             <Spinner size="sm" />
             {group.name}
-            <button
-              type="button"
-              className="attendees-input__pill-remove"
-              onClick={() => groups.cancel(group.id)}
-              aria-label={t("calendar.attendees.cancelGroup", { name: group.name })}
-            >
-              <XMark />
-            </button>
+            {!readOnly && (
+              <button
+                type="button"
+                className="attendees-input__pill-remove"
+                onClick={() => groups.cancel(group.id)}
+                aria-label={t("calendar.attendees.cancelGroup", { name: group.name })}
+              >
+                <XMark />
+              </button>
+            )}
           </Badge>
         ))}
         {groups.failed.map(({ group, error: key }) => (
@@ -302,7 +304,7 @@ export function AttendeesInput({
           >
             <Warning />
             {group.name}
-            {key === "calendar.attendees.groupUnavailable" && (
+            {!readOnly && key === "calendar.attendees.groupUnavailable" && (
               <button
                 type="button"
                 className="attendees-input__pill-remove"
@@ -313,15 +315,17 @@ export function AttendeesInput({
                 <Retry />
               </button>
             )}
-            <button
-              type="button"
-              className="attendees-input__pill-remove"
-              onClick={() => groups.dismiss(group.id)}
-              aria-label={t("calendar.attendees.dismissGroup", { name: group.name })}
-              title={t("calendar.attendees.dismissGroup", { name: group.name })}
-            >
-              <XMark />
-            </button>
+            {!readOnly && (
+              <button
+                type="button"
+                className="attendees-input__pill-remove"
+                onClick={() => groups.dismiss(group.id)}
+                aria-label={t("calendar.attendees.dismissGroup", { name: group.name })}
+                title={t("calendar.attendees.dismissGroup", { name: group.name })}
+              >
+                <XMark />
+              </button>
+            )}
           </Badge>
         ))}
         {attendees.map((attendee) => (
