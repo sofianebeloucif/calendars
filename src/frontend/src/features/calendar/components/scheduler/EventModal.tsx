@@ -513,12 +513,13 @@ export const EventModal = ({
               {t("calendar.event.endBeforeStart")}
             </p>
           )}
-          {!isReadOnly && isInvited && mode === "edit" && onRespondToInvitation && (
+          {isInvited && mode === "edit" && onRespondToInvitation && (
             <InvitationResponseSection
               organizer={event?.organizer}
               currentStatus={currentParticipationStatus}
               isLoading={isLoading}
               eventStatus={event?.status}
+              readOnly={isReadOnly}
               onRespond={handleRespondToInvitation}
             />
           )}

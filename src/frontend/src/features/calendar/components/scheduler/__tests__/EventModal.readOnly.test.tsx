@@ -136,8 +136,23 @@ describe("EventModal of a read-only calendar", () => {
     expect(labels).not.toContain("calendar.event.save");
     expect(labels).not.toContain("calendar.event.delete");
     expect(labels).not.toContain("calendar.event.cancel");
-    expect(document.body.querySelector(".invitation-response")).toBeNull();
+    expect(labels).not.toContain("calendar.event.accept");
+    expect(labels).not.toContain("calendar.event.maybe");
+    expect(labels).not.toContain("calendar.event.decline");
     expect(document.body.querySelector(".section-pill")).toBeNull();
+  });
+
+  it("shows the answer of the user without the answer buttons", async () => {
+    await renderModal(shared.url);
+
+    expect(document.body.querySelector(".invitation-response__status")).not.toBeNull();
+    expect(document.body.querySelector(".invitation-response__actions")).toBeNull();
+  });
+
+  it("shows the notice of a cancelled meeting", async () => {
+    await renderModal(shared.url, { ...meeting, status: "CANCELLED" });
+
+    expect(document.body.textContent).toContain("calendar.event.cancelledNotice");
   });
 
   it("shows the attendees without the invite field and the remove buttons", async () => {
