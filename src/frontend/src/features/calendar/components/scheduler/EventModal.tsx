@@ -463,14 +463,15 @@ export const EventModal = ({
           </div>
         }
       >
-        {/* A disabled fieldset disables each native field and button of the
-            sections. The selects are not native: they get the flag. */}
-        <fieldset className="event-modal__content" disabled={isReadOnly} inert={isLoading}>
+        {/* In a read-only calendar, the text fields are read-only, so that
+            their text stays selectable, and the other controls are disabled. */}
+        <fieldset className="event-modal__content" inert={isLoading}>
           <SectionRow icon={<Edit />} label={t("calendar.event.calendar")} alwaysOpen={true}>
             <Input
               label={t("calendar.event.title")}
               hideLabel
               autoFocus={mode === "create"}
+              readOnly={isReadOnly}
               value={form.title}
               onChange={(e) => form.setTitle(e.target.value)}
               onKeyDown={(e) => {
@@ -507,6 +508,7 @@ export const EventModal = ({
             onStartChange={form.handleStartDateChange}
             onEndChange={form.setEndDateTime}
             onAllDayChange={form.handleAllDayChange}
+            readOnly={isReadOnly}
           />
           {hasInvalidDateRange && (
             <p role="alert" className="event-modal__error">
@@ -541,7 +543,12 @@ export const EventModal = ({
             />
           )}
           {form.isSectionExpanded("location") && (
-            <LocationSection location={form.location} onChange={form.setLocation} alwaysOpen />
+            <LocationSection
+              location={form.location}
+              onChange={form.setLocation}
+              alwaysOpen
+              readOnly={isReadOnly}
+            />
           )}
 
           {form.isSectionExpanded("attendees") && (
@@ -623,6 +630,7 @@ export const EventModal = ({
               description={form.description}
               onChange={form.setDescription}
               alwaysOpen
+              readOnly={isReadOnly}
             />
           )}
           {form.isSectionExpanded("visibility") && (

@@ -57,6 +57,13 @@ const meeting: Partial<IcsEvent> = {
   url: "https://visio.example.com/room",
 };
 
+// A custom recurrence shows the number fields and the buttons of the editor.
+const recurring: Partial<IcsEvent> = {
+  ...meeting,
+  description: "Room 4, call +33 1 23 45 67 89",
+  recurrenceRule: { frequency: "WEEKLY", interval: 2, count: 5 },
+};
+
 // The user organizes this one.
 const organized: Partial<IcsEvent> = {
   ...meeting,
@@ -115,6 +122,7 @@ const visioInput = () =>
   );
 const titleInput = () =>
   document.body.querySelector<HTMLInputElement>('input[value="Team meeting"]');
+const descriptionField = () => document.body.querySelector<HTMLTextAreaElement>("textarea");
 
 describe("EventModal of a read-only calendar", () => {
   it("opens the event as a view", async () => {
@@ -122,10 +130,28 @@ describe("EventModal of a read-only calendar", () => {
 
     expect(document.body.textContent).toContain("calendar.event.viewTitle");
     expect(document.body.textContent).not.toContain("calendar.event.editTitle");
-    expect(titleInput()?.matches(":disabled")).toBe(true);
-    expect(
-      document.body.querySelector<HTMLFieldSetElement>("fieldset.event-modal__content")?.disabled,
-    ).toBe(true);
+  });
+
+  it("keeps the text fields read-only, not disabled, so that their text can be copied", async () => {
+    await renderModal(shared.url, recurring);
+
+    for (const field of [titleInput(), descriptionField()]) {
+      expect(field?.readOnly).toBe(true);
+      expect(field?.matches(":disabled")).toBe(false);
+    }
+  });
+
+  it("lets no field or button of the form change the event", async () => {
+    await renderModal(shared.url, recurring);
+
+    const controls = Array.from(
+      document.body.querySelectorAll<HTMLInputElement>(
+        ".event-modal__content :is(input:not([type=hidden]), textarea, select, button)",
+      ),
+    );
+    expect(controls.length).toBeGreaterThan(10);
+    const editable = controls.filter((c) => !c.matches(":disabled") && !c.readOnly);
+    expect(editable.map((c) => c.outerHTML)).toEqual([]);
   });
 
   it("offers only Close: no save, delete, answer or section buttons", async () => {
@@ -214,6 +240,7 @@ describe("EventModal of a writable calendar", () => {
 
     expect(document.body.textContent).toContain("calendar.event.editTitle");
     expect(titleInput()?.matches(":disabled")).toBe(false);
+    expect(titleInput()?.readOnly).toBe(false);
     const labels = buttonLabels();
     expect(labels).toContain("calendar.event.save");
     expect(labels).toContain("calendar.event.delete");

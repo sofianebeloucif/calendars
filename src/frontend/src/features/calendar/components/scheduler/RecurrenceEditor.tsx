@@ -371,6 +371,7 @@ export function RecurrenceEditor({ value, onChange, disabled }: RecurrenceEditor
             <Input
               label=""
               type="number"
+              readOnly={disabled}
               variant="classic"
               min={1}
               max={999}
@@ -402,6 +403,7 @@ export function RecurrenceEditor({ value, onChange, disabled }: RecurrenceEditor
                   <button
                     key={day.value}
                     type="button"
+                    disabled={disabled}
                     className={`recurrence-editor__weekday-button ${isSelected ? "recurrence-editor__weekday-button--selected" : ""}`}
                     onClick={(e) => {
                       e.preventDefault();
@@ -425,6 +427,7 @@ export function RecurrenceEditor({ value, onChange, disabled }: RecurrenceEditor
                 <Input
                   label=""
                   type="number"
+                  readOnly={disabled}
                   min={1}
                   max={31}
                   variant="classic"
@@ -457,6 +460,7 @@ export function RecurrenceEditor({ value, onChange, disabled }: RecurrenceEditor
                 <Input
                   label=""
                   type="number"
+                  readOnly={disabled}
                   variant="classic"
                   min={1}
                   max={31}
@@ -490,6 +494,7 @@ export function RecurrenceEditor({ value, onChange, disabled }: RecurrenceEditor
             <div className="recurrence-editor__end-options">
               <button
                 type="button"
+                disabled={disabled}
                 className={`recurrence-editor__end-btn ${endType === "never" ? "recurrence-editor__end-btn--active" : ""}`}
                 onClick={() => handleChange({ count: undefined, until: undefined })}
               >
@@ -497,6 +502,7 @@ export function RecurrenceEditor({ value, onChange, disabled }: RecurrenceEditor
               </button>
               <button
                 type="button"
+                disabled={disabled}
                 className={`recurrence-editor__end-btn ${endType === "count" ? "recurrence-editor__end-btn--active" : ""}`}
                 onClick={() => handleChange({ count: 10, until: undefined })}
               >
@@ -504,6 +510,7 @@ export function RecurrenceEditor({ value, onChange, disabled }: RecurrenceEditor
               </button>
               <button
                 type="button"
+                disabled={disabled}
                 className={`recurrence-editor__end-btn ${endType === "date" ? "recurrence-editor__end-btn--active" : ""}`}
                 onClick={() =>
                   handleChange({
@@ -521,6 +528,7 @@ export function RecurrenceEditor({ value, onChange, disabled }: RecurrenceEditor
                 <Input
                   label=""
                   type="number"
+                  readOnly={disabled}
                   variant="classic"
                   min={1}
                   max={9999}
@@ -539,6 +547,7 @@ export function RecurrenceEditor({ value, onChange, disabled }: RecurrenceEditor
                 <Input
                   label=""
                   type="date"
+                  readOnly={disabled}
                   variant="classic"
                   value={(() => {
                     const untilDate = value ? getResolvedUntilDate(value) : undefined;
