@@ -81,6 +81,7 @@ export function AttendeesInput({
     trimmedInput.length >= MIN_NO_RESULTS_LENGTH &&
     suggestions.length === 0 &&
     searchResults !== undefined;
+  const isDropdownOpen = (shouldShowDropdown && suggestions.length > 0) || hasNoResults;
 
   const pendingCount = useMemo(() => {
     if (trimmedInput === "") return 0;
@@ -182,6 +183,8 @@ export function AttendeesInput({
       if (e.nativeEvent.isComposing) return;
 
       if (e.key === "Escape") {
+        // Escape closes the open suggestions, not the modal around the field.
+        if (isDropdownOpen) e.stopPropagation();
         setShowSuggestions(false);
         setHighlightedKey(null);
         return;
@@ -213,7 +216,15 @@ export function AttendeesInput({
         }
       }
     },
-    [shouldShowDropdown, suggestions, highlightedIndex, selectSuggestion, addAttendees, inputValue],
+    [
+      isDropdownOpen,
+      shouldShowDropdown,
+      suggestions,
+      highlightedIndex,
+      selectSuggestion,
+      addAttendees,
+      inputValue,
+    ],
   );
 
   const shownError =
@@ -257,7 +268,7 @@ export function AttendeesInput({
             }
           />
 
-          {(shouldShowDropdown && suggestions.length > 0) || hasNoResults ? (
+          {isDropdownOpen ? (
             <AttendeeSuggestions
               suggestions={suggestions}
               highlightedIndex={highlightedIndex}
