@@ -1,0 +1,204 @@
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { CunninghamProvider } from "@gouvfr-lasuite/ui-components";
+import { createInstance } from "i18next";
+import { I18nextProvider } from "react-i18next";
+
+import type { IcsEvent } from "ts-ics";
+import type { CalDavCalendar } from "@/features/calendar/services/dav/types/caldav-service";
+import type { EventCalendarAdapter } from "@/features/calendar/services/dav/EventCalendarAdapter";
+import { EventModal } from "../EventModal";
+
+const own = {
+  url: "http://localhost/caldav/calendars/users/me/own/",
+  displayName: "Own",
+} as CalDavCalendar;
+
+// The hooks give the same values at each render, as the real hooks do:
+// the form resets itself when one of them changes.
+const stable = vi.hoisted(() => ({
+  auth: { user: { email: "me@example.com", full_name: "Me" } },
+  context: { hiddenCalendars: [], visibleCalendarUrls: new Set<string>() },
+  resources: { resources: [] },
+  search: {
+    data: [{ kind: "person", email: "alice@example.com", name: "Alice" }],
+    isLoading: false,
+    isStale: false,
+  },
+  config: { config: {} },
+}));
+
+vi.mock("@/features/auth/Auth", () => ({ useAuth: () => stable.auth }));
+vi.mock("@/features/calendar/contexts", () => ({ useCalendarContext: () => stable.context }));
+vi.mock("@/features/resources/api/useResourcePrincipals", () => ({
+  useResourcePrincipals: () => stable.resources,
+}));
+vi.mock("@/features/contacts/hooks/useContactSearch", () => ({
+  useContactSearch: () => stable.search,
+}));
+vi.mock("@/features/config/ConfigProvider", () => ({ useConfig: () => stable.config }));
+vi.mock("@/hooks/useIsMobile", () => ({ useIsMobile: () => false }));
+vi.mock("@/hooks/useFeatureFlag", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/hooks/useFeatureFlag")>()),
+  useFeatureFlag: () => false,
+}));
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+// The user organizes this meeting in their own calendar.
+const meeting: Partial<IcsEvent> = {
+  uid: "uid-1",
+  summary: "Team meeting",
+  start: { date: new Date(2026, 11, 10, 10) },
+  end: { date: new Date(2026, 11, 10, 11) },
+  organizer: { email: "me@example.com" },
+  attendees: [{ email: "guest@example.com", partstat: "NEEDS-ACTION" }],
+};
+
+const adapter = { getTimezoneOffset: () => "+0000" } as unknown as EventCalendarAdapter;
+
+let root: Root;
+let container: HTMLElement;
+let onClose = vi.fn<() => void>();
+let onSave = vi.fn(async () => {});
+
+beforeEach(() => {
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+  onClose = vi.fn<() => void>();
+  onSave = vi.fn(async () => {});
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  container.remove();
+});
+
+const renderModal = async () => {
+  const i18n = createInstance();
+  await i18n.init({ lng: "en", resources: {} });
+  await act(async () =>
+    root.render(
+      <I18nextProvider i18n={i18n}>
+        <CunninghamProvider>
+          <EventModal
+            isOpen
+            mode="edit"
+            event={meeting}
+            calendarUrl={own.url}
+            calendars={[own]}
+            adapter={adapter}
+            onSave={onSave}
+            onDelete={vi.fn()}
+            onRespondToInvitation={vi.fn()}
+            onClose={onClose}
+          />
+        </CunninghamProvider>
+      </I18nextProvider>,
+    ),
+  );
+};
+
+const button = (label: string) =>
+  Array.from(document.body.querySelectorAll("button")).find((b) => b.textContent?.trim() === label);
+const click = async (label: string) => {
+  const target = button(label);
+  expect(target).toBeDefined();
+  await act(async () => target!.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+};
+const titleInput = () =>
+  document.body.querySelector<HTMLInputElement>(".event-modal__content input")!;
+const attendeesInput = () =>
+  document.body.querySelector<HTMLInputElement>(".attendees-input__field input")!;
+const type = (input: HTMLInputElement, value: string) =>
+  act(() => {
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+    setValue.call(input, value);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+const pressEscape = (target: HTMLElement) =>
+  act(() => {
+    target.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true }),
+    );
+  });
+const discardPrompt = () => document.body.textContent?.includes("calendar.event.discardTitle");
+
+describe("EventModal close", () => {
+  it("closes at once when the user changed nothing", async () => {
+    await renderModal();
+
+    await click("calendar.event.cancel");
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(discardPrompt()).toBe(false);
+  });
+
+  it("closes at once when the user undid the change", async () => {
+    await renderModal();
+    type(titleInput(), "Other title");
+    type(titleInput(), "Team meeting");
+
+    await click("calendar.event.cancel");
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks before it loses a change, and keeps the form on Keep editing", async () => {
+    await renderModal();
+    type(titleInput(), "Other title");
+
+    await click("calendar.event.cancel");
+    expect(onClose).not.toHaveBeenCalled();
+    expect(discardPrompt()).toBe(true);
+
+    await click("calendar.event.keepEditing");
+    expect(onClose).not.toHaveBeenCalled();
+    expect(discardPrompt()).toBe(false);
+    expect(titleInput().value).toBe("Other title");
+  });
+
+  it("closes on Discard", async () => {
+    await renderModal();
+    type(titleInput(), "Other title");
+    await click("calendar.event.cancel");
+
+    await click("calendar.event.discard");
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks on Escape when the user changed the event", async () => {
+    await renderModal();
+    type(titleInput(), "Other title");
+
+    pressEscape(titleInput());
+
+    expect(onClose).not.toHaveBeenCalled();
+    expect(discardPrompt()).toBe(true);
+  });
+
+  it("closes only the attendee suggestions on Escape", async () => {
+    await renderModal();
+    type(attendeesInput(), "al");
+    expect(document.body.querySelector(".attendees-input__suggestions")).not.toBeNull();
+
+    pressEscape(attendeesInput());
+
+    expect(document.body.querySelector(".attendees-input__suggestions")).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(discardPrompt()).toBe(false);
+  });
+
+  it("closes without asking after a save", async () => {
+    await renderModal();
+    type(titleInput(), "Other title");
+
+    await click("calendar.event.save");
+
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(discardPrompt()).toBe(false);
+  });
+});

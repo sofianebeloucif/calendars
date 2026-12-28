@@ -14,6 +14,7 @@ import { useAuth } from "@/features/auth/Auth";
 import { useCalendarContext } from "@/features/calendar/contexts";
 import { addToast, ToasterItem } from "@/features/ui/components/toaster/Toaster";
 import { DeleteEventModal } from "./DeleteEventModal";
+import { DiscardChangesModal } from "./DiscardChangesModal";
 import { RecurringEditModal } from "./RecurringEditModal";
 import { useEventForm } from "./hooks/useEventForm";
 import { useGroupAttendees } from "./hooks/useGroupAttendees";
@@ -72,6 +73,7 @@ export const EventModal = ({
   const isMobile = useIsMobile();
   const [isLoading, setIsLoading] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [showDiscardModal, setShowDiscardModal] = useState(false);
   const [showEditRecurringModal, setShowEditRecurringModal] = useState(false);
   // True while the attendees field holds half-typed, invalid text — blocks Save
   // so we never silently drop a would-be attendee.
@@ -278,6 +280,15 @@ export const EventModal = ({
     }
   };
 
+  // The user closes the form. A save closes it with onClose, without asking.
+  const handleClose = () => {
+    if (!isReadOnly && (form.isDirty || groups.pending.length > 0)) {
+      setShowDiscardModal(true);
+      return;
+    }
+    onClose();
+  };
+
   const handleSave = async () => {
     if (isRecurringEvent) {
       setShowEditRecurringModal(true);
@@ -418,7 +429,7 @@ export const EventModal = ({
     <>
       <Modal
         isOpen={isOpen}
-        onClose={onClose}
+        onClose={handleClose}
         preventClose={isLoading}
         size={isMobile ? ModalSize.FULL : ModalSize.MEDIUM}
         stickyFooter
@@ -450,7 +461,7 @@ export const EventModal = ({
                 <span />
               )}
               <div className="event-modal__footer-actions__right">
-                <Button color="neutral" onClick={onClose} disabled={isLoading}>
+                <Button color="neutral" onClick={handleClose} disabled={isLoading}>
                   {isReadOnly ? t("calendar.event.close") : t("calendar.event.cancel")}
                 </Button>
                 {!isReadOnly && (
@@ -648,6 +659,15 @@ export const EventModal = ({
           )}
         </fieldset>
       </Modal>
+
+      <DiscardChangesModal
+        isOpen={showDiscardModal}
+        onConfirm={() => {
+          setShowDiscardModal(false);
+          onClose();
+        }}
+        onCancel={() => setShowDiscardModal(false)}
+      />
 
       <DeleteEventModal
         isOpen={showDeleteModal}

@@ -1,0 +1,54 @@
+import type { IcsAlarm, IcsRecurrenceRule } from "ts-ics";
+import type { AttachmentMeta } from "../types";
+
+/** The values of the event form that the user can change. */
+export interface EventFormValues {
+  title: string;
+  description: string;
+  location: string;
+  startDateTime: string;
+  endDateTime: string;
+  isAllDay: boolean;
+  calendarUrl: string;
+  /** The people and the resources: a resource is an attendee of the event. */
+  attendees: { email?: string }[];
+  recurrence: IcsRecurrenceRule | undefined;
+  alarms: IcsAlarm[];
+  videoConferenceUrl: string;
+  attachments: AttachmentMeta[];
+  status: string;
+  visibility: string;
+  availability: string;
+  hideAttendees: boolean;
+}
+
+/**
+ * Gives the same key for the same values, so that the form can tell
+ * whether the user changed the event. The order of the attendees and the
+ * case of their addresses do not count.
+ */
+export const formValuesKey = (values: EventFormValues): string =>
+  JSON.stringify([
+    values.title,
+    values.description,
+    values.location,
+    values.startDateTime,
+    values.endDateTime,
+    values.isAllDay,
+    values.calendarUrl,
+    [
+      ...new Set(
+        values.attendees.flatMap((attendee) =>
+          attendee.email ? [attendee.email.toLowerCase()] : [],
+        ),
+      ),
+    ].sort(),
+    values.recurrence ?? null,
+    values.alarms,
+    values.videoConferenceUrl,
+    values.attachments,
+    values.status,
+    values.visibility,
+    values.availability,
+    values.hideAttendees,
+  ]);

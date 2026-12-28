@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cleanEventForDisplay } from "../utils/eventDisplayRules";
+import { formValuesKey } from "../utils/formChanges";
 import {
   formatDateTimeLocal,
   formatDateLocal,
@@ -61,6 +62,8 @@ export const useEventForm = ({
   const [availability, setAvailability] = useState<IcsTimeTransparentType>("OPAQUE");
   const [hideAttendees, setHideAttendees] = useState(false);
   const [expandedSections, setExpandedSections] = useState<Set<EventFormSectionId>>(new Set());
+  // The values of the event when the form opened it.
+  const [initialValuesKey, setInitialValuesKey] = useState("");
 
   // Reset form when event changes
   useEffect(() => {
@@ -166,6 +169,27 @@ export const useEventForm = ({
     if (!eventIsAllDay) {
       savedDateTimesRef.current = { start: initStart, end: initEnd };
     }
+
+    setInitialValuesKey(
+      formValuesKey({
+        title: event?.summary || "",
+        description: cleaned.description,
+        location: cleaned.location,
+        startDateTime: initStart,
+        endDateTime: initEnd,
+        isAllDay: eventIsAllDay,
+        calendarUrl,
+        attendees: event?.attendees ?? [],
+        recurrence: event?.recurrenceRule,
+        alarms: event?.alarms || [],
+        videoConferenceUrl: cleaned.url,
+        attachments: [],
+        status: event?.status || "CONFIRMED",
+        visibility: event?.class || "PUBLIC",
+        availability: event?.timeTransparent || "OPAQUE",
+        hideAttendees: hidesAttendees(event),
+      }),
+    );
   }, [event, calendarUrl, mode, organizer?.email]);
 
   // The attendees that the user edits. The split below reads them.
@@ -425,6 +449,28 @@ export const useEventForm = ({
     adapter,
   ]);
 
+  // A change that the user undoes is not a change.
+  const isDirty =
+    initialValuesKey !== "" &&
+    formValuesKey({
+      title,
+      description,
+      location,
+      startDateTime,
+      endDateTime,
+      isAllDay,
+      calendarUrl: selectedCalendarUrl,
+      attendees: [...attendees, ...resources],
+      recurrence,
+      alarms,
+      videoConferenceUrl,
+      attachments,
+      status,
+      visibility,
+      availability,
+      hideAttendees,
+    }) !== initialValuesKey;
+
   return {
     // Basic fields
     title,
@@ -473,5 +519,8 @@ export const useEventForm = ({
 
     // Conversion
     toIcsEvent,
+
+    /** Whether the user changed the event since the form opened it. */
+    isDirty,
   };
 };
