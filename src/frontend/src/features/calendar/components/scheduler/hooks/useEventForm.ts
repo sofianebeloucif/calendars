@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cleanEventForDisplay } from "../utils/eventDisplayRules";
 import { formValuesKey, type EventFormValues } from "../utils/formChanges";
 import {
@@ -306,15 +306,14 @@ export const useEventForm = ({
     [startDateTime, endDateTime],
   );
 
-  const toIcsEvent = useCallback((): IcsEvent => {
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { duration: _duration, ...eventWithoutDuration } = event ?? {};
-
-    // Merge resource attendees back into the attendees list
+  // The attendees as a save writes them: the resources go back into the
+  // list and keep the answer that they have in the event. A group can hold
+  // the address of a selected resource: the resource entry wins. The save
+  // and the check of the changes both read this list.
+  const allAttendees = useMemo((): IcsAttendee[] => {
     const resourceAttendees: IcsAttendee[] = resources
       .filter((r) => r.email)
       .map((r) => {
-        // Preserve partstat from the original event if available
         const existing = event?.attendees?.find(
           (a) => a.email.toLowerCase() === r.email!.toLowerCase(),
         );
@@ -327,13 +326,16 @@ export const useEventForm = ({
           cutype: r.resourceType,
         };
       });
-    // A group can hold the address of a selected resource. The resource
-    // entry wins.
     const resourceEmails = new Set(resourceAttendees.map((a) => a.email.toLowerCase()));
-    const allAttendees = [
+    return [
       ...attendees.filter((a) => !resourceEmails.has(a.email.toLowerCase())),
       ...resourceAttendees,
     ];
+  }, [attendees, resources, event?.attendees]);
+
+  const toIcsEvent = useCallback((): IcsEvent => {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { duration: _duration, ...eventWithoutDuration } = event ?? {};
 
     if (isAllDay) {
       const startDate = parseDateLocal(startDateTime);
@@ -437,8 +439,7 @@ export const useEventForm = ({
     description,
     location,
     organizer,
-    attendees,
-    resources,
+    allAttendees,
     recurrence,
     alarms,
     videoConferenceUrl,
@@ -448,18 +449,6 @@ export const useEventForm = ({
     hideAttendees,
     adapter,
   ]);
-
-  // The attendees as a save writes them: a resource keeps the answer that
-  // it has in the event, and its entry wins over a person with its address.
-  const resourceAttendees = resources
-    .filter((r) => r.email)
-    .map((r) => ({
-      email: r.email,
-      partstat:
-        event?.attendees?.find((a) => a.email.toLowerCase() === r.email!.toLowerCase())?.partstat ??
-        "NEEDS-ACTION",
-    }));
-  const resourceEmails = new Set(resourceAttendees.map((a) => a.email!.toLowerCase()));
 
   // A change that the user undoes is not a change.
   const isDirty =
@@ -472,10 +461,7 @@ export const useEventForm = ({
       endDateTime,
       isAllDay,
       calendarUrl: selectedCalendarUrl,
-      attendees: [
-        ...attendees.filter((a) => !resourceEmails.has(a.email.toLowerCase())),
-        ...resourceAttendees,
-      ],
+      attendees: allAttendees,
       recurrence,
       alarms,
       videoConferenceUrl,
