@@ -22,16 +22,21 @@ export interface EventFormValues {
   hideAttendees: boolean;
 }
 
-// The lists of a recurrence rule, such as its weekdays, are sets: their
-// order does not count. A weekday that the user unselects and selects
-// again goes to the end of the list.
+// Gives the same rule for the same recurrence. The editor writes the keys
+// in another order than the parser, and adds defaults: an interval of 1
+// and empty lists. The lists of a rule, such as its weekdays, are sets:
+// their order does not count. A weekday that the user unselects and
+// selects again goes to the end of the list.
 const normalizeRecurrence = (recurrence: IcsRecurrenceRule | undefined) =>
   recurrence &&
   Object.fromEntries(
-    Object.entries(recurrence).map(([key, value]) => [
-      key,
-      Array.isArray(value) ? value.map((item) => JSON.stringify(item)).sort() : value,
-    ]),
+    Object.entries({ ...recurrence, interval: recurrence.interval ?? 1 })
+      .filter(([, value]) => value !== undefined && !(Array.isArray(value) && !value.length))
+      .map(([key, value]) => [
+        key,
+        Array.isArray(value) ? value.map((item) => JSON.stringify(item)).sort() : value,
+      ])
+      .sort(([a], [b]) => (a < b ? -1 : 1)),
   );
 
 /**

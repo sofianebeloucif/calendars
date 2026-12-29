@@ -55,6 +55,30 @@ describe("formValuesKey", () => {
     expect(formValuesKey(rule(["MO"]))).not.toBe(formValuesKey(rule(["MO", "WE"])));
   });
 
+  it("ignores the order of the keys of a recurrence", () => {
+    const parsed = {
+      ...values,
+      recurrence: { frequency: "WEEKLY" as const, byDay: [{ day: "MO" as const }], interval: 2 },
+    };
+    const edited = {
+      ...values,
+      recurrence: { frequency: "WEEKLY" as const, interval: 2, byDay: [{ day: "MO" as const }] },
+    };
+    expect(formValuesKey(edited)).toBe(formValuesKey(parsed));
+  });
+
+  it("ignores the defaults of a recurrence", () => {
+    const parsed = { ...values, recurrence: { frequency: "WEEKLY" as const } };
+    const edited = {
+      ...values,
+      recurrence: { frequency: "WEEKLY" as const, interval: 1, byDay: [], until: undefined },
+    };
+    expect(formValuesKey(edited)).toBe(formValuesKey(parsed));
+    expect(
+      formValuesKey({ ...values, recurrence: { frequency: "WEEKLY" as const, interval: 2 } }),
+    ).not.toBe(formValuesKey(parsed));
+  });
+
   it("changes with a value or an attendee", () => {
     expect(formValuesKey({ ...values, title: "Other" })).not.toBe(formValuesKey(values));
     expect(formValuesKey({ ...values, attendees: [{ email: "alice@example.com" }] })).not.toBe(
