@@ -23,6 +23,7 @@ import { RecurrenceSection } from "./event-modal-sections/RecurrenceSection";
 import { LocationSection } from "./event-modal-sections/LocationSection";
 import { VideoConferenceSection } from "./event-modal-sections/VideoConferenceSection";
 import { AttendeesSection } from "./event-modal-sections/AttendeesSection";
+import { countPendingAttendees } from "./attendees-utils";
 import { GuestListSetting } from "./event-modal-sections/GuestListSetting";
 import { HiddenGuestListNote } from "./event-modal-sections/HiddenGuestListNote";
 import { hidesAttendees } from "@/features/calendar/services/dav/helpers/ics";
@@ -78,8 +79,6 @@ export const EventModal = ({
   // True while the attendees field holds half-typed, invalid text — blocks Save
   // so we never silently drop a would-be attendee.
   const [attendeesPendingInvalid, setAttendeesPendingInvalid] = useState(false);
-  // The valid addresses in the attendees field that the user did not add yet.
-  const [attendeesPendingCount, setAttendeesPendingCount] = useState(0);
   const [pendingRsvpStatus, setPendingRsvpStatus] = useState<
     "ACCEPTED" | "TENTATIVE" | "DECLINED" | null
   >(null);
@@ -281,6 +280,13 @@ export const EventModal = ({
       setIsLoading(false);
     }
   };
+
+  // The valid addresses in the attendee field that the user did not add yet.
+  const attendeesPendingCount = countPendingAttendees(
+    form.attendeeDraft,
+    shownAttendees,
+    attendeesOrganizerEmail,
+  );
 
   // The user closes the form. A save closes it with onClose, without asking.
   const handleClose = () => {
@@ -572,7 +578,8 @@ export const EventModal = ({
                 organizer={organizer}
                 lockedEmail={previousOrganizer?.email}
                 onPendingInvalidChange={setAttendeesPendingInvalid}
-                onPendingCountChange={setAttendeesPendingCount}
+                draft={form.attendeeDraft}
+                onDraftChange={form.setAttendeeDraft}
                 groups={groups}
                 alwaysOpen
                 readOnly={isReadOnly}

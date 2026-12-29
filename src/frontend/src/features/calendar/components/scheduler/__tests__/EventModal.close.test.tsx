@@ -138,6 +138,13 @@ const addAttendee = (email: string) => {
     attendeesInput().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
   });
 };
+const toggleAttendees = async () => {
+  const pill = Array.from(document.body.querySelectorAll(".section-pill")).find(
+    (b) => b.querySelector(".section-pill__label")?.textContent === "calendar.event.attendees",
+  );
+  expect(pill).toBeDefined();
+  await act(async () => pill!.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+};
 const discardPrompt = () => document.body.textContent?.includes("calendar.event.discardTitle");
 
 describe("EventModal close", () => {
@@ -270,6 +277,21 @@ describe("EventModal close", () => {
     expect(discardPrompt()).toBe(true);
   });
 
+  it("keeps the addresses of the attendee field when its section folds", async () => {
+    await renderModal();
+    type(attendeesInput(), "one@example.com, two@example.com");
+    await toggleAttendees();
+    expect(document.body.querySelector(".attendees-input__field")).toBeNull();
+
+    await click("calendar.event.cancel");
+    expect(onClose).not.toHaveBeenCalled();
+    expect(discardPrompt()).toBe(true);
+
+    await click("calendar.event.keepEditing");
+    await toggleAttendees();
+    expect(attendeesInput().value).toBe("one@example.com, two@example.com");
+  });
+
   it("closes on Escape when the attendee field holds a search", async () => {
     await renderModal();
     type(attendeesInput(), "al");
@@ -303,10 +325,7 @@ describe("EventModal close", () => {
   it("forgets the discarded attendees when the event opens again", async () => {
     const alone: Partial<IcsEvent> = { ...meeting, attendees: undefined };
     await renderModal(alone);
-    const pill = Array.from(document.body.querySelectorAll(".section-pill")).find(
-      (b) => b.querySelector(".section-pill__label")?.textContent === "calendar.event.attendees",
-    );
-    await act(async () => pill!.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+    await toggleAttendees();
     addAttendee("alice@example.com");
     await click("calendar.event.cancel");
     await click("calendar.event.discard");

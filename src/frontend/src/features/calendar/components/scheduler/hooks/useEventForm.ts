@@ -64,10 +64,14 @@ export const useEventForm = ({
   const [expandedSections, setExpandedSections] = useState<Set<EventFormSectionId>>(new Set());
   // The values of the event when the form opened it.
   const [initialValues, setInitialValues] = useState<EventFormValues | null>(null);
+  // The text of the attendee field, which waits for Enter. It stays when
+  // the section folds.
+  const [attendeeDraft, setAttendeeDraft] = useState("");
 
   // Reset form when event changes
   useEffect(() => {
     setTitle(event?.summary || "");
+    setAttendeeDraft("");
     setSelectedCalendarUrl(calendarUrl);
     setStatus(event?.status || "CONFIRMED");
     setVisibility(event?.class || "PUBLIC");
@@ -519,6 +523,8 @@ export const useEventForm = ({
     isAllDay,
 
     // Complex fields
+    attendeeDraft,
+    setAttendeeDraft,
     attendees,
     setAttendees,
     resources,

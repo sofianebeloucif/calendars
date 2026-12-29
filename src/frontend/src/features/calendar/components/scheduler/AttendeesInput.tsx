@@ -13,7 +13,13 @@ import { useContactSearch } from "@/features/contacts/hooks/useContactSearch";
 import { suggestionKey } from "@/features/contacts/suggestionKey";
 import type { ContactSuggestion } from "@/features/contacts/types";
 import { AttendeeSuggestions } from "./AttendeeSuggestions";
-import { addInvitees, filterSuggestions, isValidEmail, parseAttendeeList } from "./attendees-utils";
+import {
+  addInvitees,
+  countPendingAttendees,
+  filterSuggestions,
+  isValidEmail,
+  parseAttendeeList,
+} from "./attendees-utils";
 import type { GroupAttendees } from "./hooks/useGroupAttendees";
 import { getBadgeType, getPartstatIcon } from "./partstatBadge";
 import { CircleCheck, Enter, Retry, Warning, XMark } from "@gouvfr-lasuite/ui-components/icons";
@@ -29,8 +35,12 @@ interface AttendeesInputProps {
   lockedEmail?: string;
   /** Reports whether the input holds non-empty text that isn't a valid email. */
   onPendingInvalidChange?: (invalid: boolean) => void;
-  /** Reports how many valid addresses the input holds that the user did not add yet. */
-  onPendingCountChange?: (count: number) => void;
+  /**
+   * The text of the input. The form keeps it, so that it stays when the
+   * section folds. Without it, the input keeps its own text.
+   */
+  draft?: string;
+  onDraftChange?: (draft: string) => void;
   /** The groups that the user picks, with their pending requests. */
   groups: GroupAttendees;
   /** Show the attendees only: no invite field and no remove button. */
@@ -47,12 +57,15 @@ export function AttendeesInput({
   organizer,
   lockedEmail,
   onPendingInvalidChange,
-  onPendingCountChange,
+  draft,
+  onDraftChange,
   groups,
   readOnly = false,
 }: AttendeesInputProps) {
   const { t } = useTranslation();
-  const [inputValue, setInputValue] = useState("");
+  const [ownDraft, setOwnDraft] = useState("");
+  const inputValue = draft ?? ownDraft;
+  const setInputValue = onDraftChange ?? setOwnDraft;
   const [error, setError] = useState<string | null>(null);
   // The suggestions change while a group is added: the highlight follows a
   // suggestion, not a position, or Enter could pick another one.
@@ -86,13 +99,10 @@ export function AttendeesInput({
     searchResults !== undefined;
   const isDropdownOpen = (shouldShowDropdown && suggestions.length > 0) || hasNoResults;
 
-  const pendingCount = useMemo(() => {
-    if (trimmedInput === "") return 0;
-    const present = new Set(attendees.map((a) => a.email.toLowerCase()));
-    present.add(organizerEmail?.toLowerCase() ?? "");
-    return parseAttendeeList(trimmedInput).attendees.filter(({ email }) => !present.has(email))
-      .length;
-  }, [trimmedInput, attendees, organizerEmail]);
+  const pendingCount = useMemo(
+    () => countPendingAttendees(trimmedInput, attendees, organizerEmail),
+    [trimmedInput, attendees, organizerEmail],
+  );
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -111,13 +121,6 @@ export function AttendeesInput({
     onPendingInvalidChange?.(trimmedInput !== "" && !isValidEmail(trimmedInput));
     return () => onPendingInvalidChange?.(false);
   }, [trimmedInput, onPendingInvalidChange]);
-
-  // The modal asks before it closes while valid addresses wait here. A
-  // search such as "ali" is not an address: it does not count.
-  useEffect(() => {
-    onPendingCountChange?.(pendingCount);
-    return () => onPendingCountChange?.(0);
-  }, [pendingCount, onPendingCountChange]);
 
   const addAttendees = useCallback(
     (text: string, fullName?: string) => {
