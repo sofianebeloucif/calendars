@@ -29,6 +29,8 @@ interface AttendeesInputProps {
   lockedEmail?: string;
   /** Reports whether the input holds non-empty text that isn't a valid email. */
   onPendingInvalidChange?: (invalid: boolean) => void;
+  /** Reports how many valid addresses the input holds that the user did not add yet. */
+  onPendingCountChange?: (count: number) => void;
   /** The groups that the user picks, with their pending requests. */
   groups: GroupAttendees;
   /** Show the attendees only: no invite field and no remove button. */
@@ -45,6 +47,7 @@ export function AttendeesInput({
   organizer,
   lockedEmail,
   onPendingInvalidChange,
+  onPendingCountChange,
   groups,
   readOnly = false,
 }: AttendeesInputProps) {
@@ -108,6 +111,13 @@ export function AttendeesInput({
     onPendingInvalidChange?.(trimmedInput !== "" && !isValidEmail(trimmedInput));
     return () => onPendingInvalidChange?.(false);
   }, [trimmedInput, onPendingInvalidChange]);
+
+  // The modal asks before it closes while valid addresses wait here. A
+  // search such as "ali" is not an address: it does not count.
+  useEffect(() => {
+    onPendingCountChange?.(pendingCount);
+    return () => onPendingCountChange?.(0);
+  }, [pendingCount, onPendingCountChange]);
 
   const addAttendees = useCallback(
     (text: string, fullName?: string) => {

@@ -78,6 +78,8 @@ export const EventModal = ({
   // True while the attendees field holds half-typed, invalid text — blocks Save
   // so we never silently drop a would-be attendee.
   const [attendeesPendingInvalid, setAttendeesPendingInvalid] = useState(false);
+  // The valid addresses in the attendees field that the user did not add yet.
+  const [attendeesPendingCount, setAttendeesPendingCount] = useState(0);
   const [pendingRsvpStatus, setPendingRsvpStatus] = useState<
     "ACCEPTED" | "TENTATIVE" | "DECLINED" | null
   >(null);
@@ -282,7 +284,7 @@ export const EventModal = ({
 
   // The user closes the form. A save closes it with onClose, without asking.
   const handleClose = () => {
-    if (!isReadOnly && (form.isDirty || groups.pending.length > 0)) {
+    if (!isReadOnly && (form.isDirty || groups.pending.length > 0 || attendeesPendingCount > 0)) {
       setShowDiscardModal(true);
       return;
     }
@@ -570,6 +572,7 @@ export const EventModal = ({
                 organizer={organizer}
                 lockedEmail={previousOrganizer?.email}
                 onPendingInvalidChange={setAttendeesPendingInvalid}
+                onPendingCountChange={setAttendeesPendingCount}
                 groups={groups}
                 alwaysOpen
                 readOnly={isReadOnly}

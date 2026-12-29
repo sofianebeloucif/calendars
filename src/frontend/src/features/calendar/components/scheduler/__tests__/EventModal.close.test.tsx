@@ -248,6 +248,40 @@ describe("EventModal close", () => {
     expect(discardPrompt()).toBe(true);
   });
 
+  it("asks on Escape when the attendee field holds addresses", async () => {
+    await renderModal();
+    type(attendeesInput(), "one@example.com, two@example.com");
+
+    pressEscape(attendeesInput());
+
+    expect(onClose).not.toHaveBeenCalled();
+    expect(discardPrompt()).toBe(true);
+  });
+
+  it("asks on Escape after the suggestions of a typed address close", async () => {
+    await renderModal();
+    type(attendeesInput(), "alice@example.com");
+    pressEscape(attendeesInput());
+    expect(onClose).not.toHaveBeenCalled();
+
+    pressEscape(attendeesInput());
+
+    expect(onClose).not.toHaveBeenCalled();
+    expect(discardPrompt()).toBe(true);
+  });
+
+  it("closes on Escape when the attendee field holds a search", async () => {
+    await renderModal();
+    type(attendeesInput(), "al");
+    pressEscape(attendeesInput());
+    expect(onClose).not.toHaveBeenCalled();
+
+    pressEscape(attendeesInput());
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(discardPrompt()).toBe(false);
+  });
+
   it("forgets the discarded attendees when the event opens again", async () => {
     const alone: Partial<IcsEvent> = { ...meeting, attendees: undefined };
     await renderModal(alone);
