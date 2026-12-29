@@ -46,6 +46,15 @@ describe("formValuesKey", () => {
     expect(formValuesKey(unanswered)).toBe(formValuesKey(pending));
   });
 
+  it("ignores the order of the weekdays of a recurrence", () => {
+    const rule = (days: ("MO" | "WE")[]) => ({
+      ...values,
+      recurrence: { frequency: "WEEKLY" as const, byDay: days.map((day) => ({ day })) },
+    });
+    expect(formValuesKey(rule(["WE", "MO"]))).toBe(formValuesKey(rule(["MO", "WE"])));
+    expect(formValuesKey(rule(["MO"]))).not.toBe(formValuesKey(rule(["MO", "WE"])));
+  });
+
   it("changes with a value or an attendee", () => {
     expect(formValuesKey({ ...values, title: "Other" })).not.toBe(formValuesKey(values));
     expect(formValuesKey({ ...values, attendees: [{ email: "alice@example.com" }] })).not.toBe(

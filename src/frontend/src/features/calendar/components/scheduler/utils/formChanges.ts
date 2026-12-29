@@ -22,6 +22,18 @@ export interface EventFormValues {
   hideAttendees: boolean;
 }
 
+// The lists of a recurrence rule, such as its weekdays, are sets: their
+// order does not count. A weekday that the user unselects and selects
+// again goes to the end of the list.
+const normalizeRecurrence = (recurrence: IcsRecurrenceRule | undefined) =>
+  recurrence &&
+  Object.fromEntries(
+    Object.entries(recurrence).map(([key, value]) => [
+      key,
+      Array.isArray(value) ? value.map((item) => JSON.stringify(item)).sort() : value,
+    ]),
+  );
+
 /**
  * Gives the same key for the same values, so that the form can tell
  * whether the user changed the event. The order of the attendees and the
@@ -46,7 +58,7 @@ export const formValuesKey = (values: EventFormValues): string =>
         ),
       ),
     ].sort(),
-    values.recurrence ?? null,
+    normalizeRecurrence(values.recurrence) ?? null,
     values.alarms,
     values.videoConferenceUrl,
     values.attachments,
