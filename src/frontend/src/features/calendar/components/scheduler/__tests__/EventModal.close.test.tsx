@@ -282,6 +282,24 @@ describe("EventModal close", () => {
     expect(discardPrompt()).toBe(false);
   });
 
+  it("asks when an optional guest is removed and added again", async () => {
+    await renderModal({
+      ...meeting,
+      attendees: [{ email: "guest@example.com", role: "OPT-PARTICIPANT" }],
+    });
+    await act(async () =>
+      document.body
+        .querySelector(".attendees-input__pill-remove")!
+        .dispatchEvent(new MouseEvent("click", { bubbles: true })),
+    );
+    addAttendee("guest@example.com");
+
+    await click("calendar.event.cancel");
+
+    expect(onClose).not.toHaveBeenCalled();
+    expect(discardPrompt()).toBe(true);
+  });
+
   it("forgets the discarded attendees when the event opens again", async () => {
     const alone: Partial<IcsEvent> = { ...meeting, attendees: undefined };
     await renderModal(alone);

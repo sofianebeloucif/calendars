@@ -11,7 +11,7 @@ export interface EventFormValues {
   isAllDay: boolean;
   calendarUrl: string;
   /** The people and the resources: a resource is an attendee of the event. */
-  attendees: { email?: string; partstat?: string }[];
+  attendees: { email?: string; partstat?: string; role?: string }[];
   recurrence: IcsRecurrenceRule | undefined;
   alarms: IcsAlarm[];
   videoConferenceUrl: string;
@@ -42,10 +42,15 @@ const normalizeRecurrence = (recurrence: IcsRecurrenceRule | undefined) =>
 /**
  * Gives the same key for the same values, so that the form can tell
  * whether the user changed the event. The order of the attendees and the
- * case of their addresses do not count. The answer of an attendee counts:
- * an attendee that the user removes and adds again has to answer again.
+ * case of their addresses do not count. The answer and the role of an
+ * attendee count: an attendee that the user removes and adds again has to
+ * answer again, as a required one. A save always writes the resources, at
+ * `resourceEmails`, as NON-PARTICIPANT: their role does not count.
  */
-export const formValuesKey = (values: EventFormValues): string =>
+export const formValuesKey = (
+  values: EventFormValues,
+  resourceEmails: ReadonlySet<string> = new Set(),
+): string =>
   JSON.stringify([
     values.title,
     values.description,
@@ -56,11 +61,13 @@ export const formValuesKey = (values: EventFormValues): string =>
     values.calendarUrl,
     [
       ...new Set(
-        values.attendees.flatMap((attendee) =>
-          attendee.email
-            ? [`${attendee.email.toLowerCase()} ${attendee.partstat ?? "NEEDS-ACTION"}`]
-            : [],
-        ),
+        values.attendees.flatMap((attendee) => {
+          if (!attendee.email) return [];
+          const email = attendee.email.toLowerCase();
+          const answer = attendee.partstat ?? "NEEDS-ACTION";
+          const role = resourceEmails.has(email) ? "" : (attendee.role ?? "REQ-PARTICIPANT");
+          return [`${email} ${answer} ${role}`];
+        }),
       ),
     ].sort(),
     normalizeRecurrence(values.recurrence) ?? null,

@@ -46,6 +46,28 @@ describe("formValuesKey", () => {
     expect(formValuesKey(unanswered)).toBe(formValuesKey(pending));
   });
 
+  it("counts the role of a person, with no role as REQ-PARTICIPANT", () => {
+    const withRole = (role?: string) => ({
+      ...values,
+      attendees: [{ email: "alice@example.com", role }],
+    });
+    expect(formValuesKey(withRole("OPT-PARTICIPANT"))).not.toBe(
+      formValuesKey(withRole("REQ-PARTICIPANT")),
+    );
+    expect(formValuesKey(withRole())).toBe(formValuesKey(withRole("REQ-PARTICIPANT")));
+  });
+
+  it("ignores the role of a resource", () => {
+    const room = (role?: string) => ({
+      ...values,
+      attendees: [{ email: "Room@example.com", role }],
+    });
+    const resources = new Set(["room@example.com"]);
+    expect(formValuesKey(room("NON-PARTICIPANT"), resources)).toBe(
+      formValuesKey(room("REQ-PARTICIPANT"), resources),
+    );
+  });
+
   it("ignores the order of the weekdays of a recurrence", () => {
     const rule = (days: ("MO" | "WE")[]) => ({
       ...values,

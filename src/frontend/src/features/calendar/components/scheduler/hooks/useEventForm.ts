@@ -450,27 +450,36 @@ export const useEventForm = ({
     adapter,
   ]);
 
+  // A save always writes the resources as NON-PARTICIPANT: their role is
+  // not a change.
+  const resourceEmails = new Set(
+    resources.filter((r) => r.email).map((r) => r.email!.toLowerCase()),
+  );
+
   // A change that the user undoes is not a change.
   const isDirty =
     initialValues !== null &&
-    formValuesKey({
-      title,
-      description,
-      location,
-      startDateTime,
-      endDateTime,
-      isAllDay,
-      calendarUrl: selectedCalendarUrl,
-      attendees: allAttendees,
-      recurrence,
-      alarms,
-      videoConferenceUrl,
-      attachments,
-      status,
-      visibility,
-      availability,
-      hideAttendees,
-    }) !== formValuesKey(initialValues);
+    formValuesKey(
+      {
+        title,
+        description,
+        location,
+        startDateTime,
+        endDateTime,
+        isAllDay,
+        calendarUrl: selectedCalendarUrl,
+        attendees: allAttendees,
+        recurrence,
+        alarms,
+        videoConferenceUrl,
+        attachments,
+        status,
+        visibility,
+        availability,
+        hideAttendees,
+      },
+      resourceEmails,
+    ) !== formValuesKey(initialValues, resourceEmails);
 
   /**
    * Sets the answer of an attendee that the server already saved. It is not
