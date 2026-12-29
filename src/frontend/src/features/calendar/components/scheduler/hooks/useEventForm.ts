@@ -195,14 +195,16 @@ export const useEventForm = ({
   useEffect(() => {
     attendeesRef.current = attendees;
   });
-  const splitAttendeesRef = useRef<IcsAttendee[] | null | undefined>(null);
+  const splitEventRef = useRef<Partial<IcsEvent> | null | undefined>(null);
 
   // Set the people and the resources from the attendees of the event, when
-  // these attendees change. When the resources load later, keep the edits
-  // of the user and move only the matching attendees to the resources.
+  // the event changes: each opening gives a new event, even one with no
+  // attendees, and drops the attendees that the user discarded. When the
+  // resources load later, keep the edits of the user and move only the
+  // matching attendees to the resources.
   useEffect(() => {
-    const eventChanged = splitAttendeesRef.current !== event?.attendees;
-    splitAttendeesRef.current = event?.attendees;
+    const eventChanged = splitEventRef.current !== event;
+    splitEventRef.current = event;
     const source = eventChanged ? (event?.attendees ?? []) : attendeesRef.current;
 
     const resourcesByEmail = new Map(
@@ -232,7 +234,7 @@ export const useEventForm = ({
     if (matchedResources.length > 0) {
       setExpandedSections((prev) => new Set([...prev, "resources"]));
     }
-  }, [event?.attendees, availableResources]);
+  }, [event, availableResources]);
 
   const toggleSection = useCallback((sectionId: EventFormSectionId) => {
     setExpandedSections((prev) => {

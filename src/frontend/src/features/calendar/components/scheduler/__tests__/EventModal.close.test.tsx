@@ -60,7 +60,7 @@ const adapter = { getTimezoneOffset: () => "+0000" } as unknown as EventCalendar
 let root: Root;
 let container: HTMLElement;
 let onClose = vi.fn<() => void>();
-let onSave = vi.fn(async () => {});
+let onSave = vi.fn(async (_event: IcsEvent, _calendarUrl: string) => {});
 let onRespond = vi.fn(async () => true);
 
 beforeEach(() => {
@@ -68,7 +68,7 @@ beforeEach(() => {
   document.body.append(container);
   root = createRoot(container);
   onClose = vi.fn<() => void>();
-  onSave = vi.fn(async () => {});
+  onSave = vi.fn(async (_event: IcsEvent, _calendarUrl: string) => {});
   onRespond = vi.fn(async () => true);
 });
 
@@ -84,7 +84,7 @@ const invitation: Partial<IcsEvent> = {
   attendees: [{ email: "me@example.com", partstat: "NEEDS-ACTION" }],
 };
 
-const renderModal = async (event = meeting, calendarUrl = own.url) => {
+const renderModal = async (event = meeting, calendarUrl = own.url, isOpen = true) => {
   const i18n = createInstance();
   await i18n.init({ lng: "en", resources: {} });
   await act(async () =>
@@ -92,7 +92,7 @@ const renderModal = async (event = meeting, calendarUrl = own.url) => {
       <I18nextProvider i18n={i18n}>
         <CunninghamProvider>
           <EventModal
-            isOpen
+            isOpen={isOpen}
             mode="edit"
             event={event}
             calendarUrl={calendarUrl}
@@ -132,6 +132,12 @@ const pressEscape = (target: HTMLElement) =>
       new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true }),
     );
   });
+const addAttendee = (email: string) => {
+  type(attendeesInput(), email);
+  act(() => {
+    attendeesInput().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  });
+};
 const discardPrompt = () => document.body.textContent?.includes("calendar.event.discardTitle");
 
 describe("EventModal close", () => {
@@ -240,6 +246,27 @@ describe("EventModal close", () => {
 
     expect(onClose).not.toHaveBeenCalled();
     expect(discardPrompt()).toBe(true);
+  });
+
+  it("forgets the discarded attendees when the event opens again", async () => {
+    const alone: Partial<IcsEvent> = { ...meeting, attendees: undefined };
+    await renderModal(alone);
+    const pill = Array.from(document.body.querySelectorAll(".section-pill")).find(
+      (b) => b.querySelector(".section-pill__label")?.textContent === "calendar.event.attendees",
+    );
+    await act(async () => pill!.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+    addAttendee("alice@example.com");
+    await click("calendar.event.cancel");
+    await click("calendar.event.discard");
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    await renderModal(alone, own.url, false);
+    await renderModal({ ...alone });
+    type(titleInput(), "Other title");
+    await click("calendar.event.save");
+
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(onSave.mock.calls[0][0].attendees ?? []).toEqual([]);
   });
 
   it("closes without asking after a save", async () => {
