@@ -217,6 +217,10 @@ test-front: ## run the frontend tests
 	$(COMPOSE) run --rm frontend-dev sh -c "npm test -- $${args:-${1}}"
 .PHONY: test-front
 
+update-fixtures-front: ## write the series split fixtures again, after a change of the output
+	@SPLIT_FIXTURES_MODE=rw bin/front npx vitest run series-split-fixtures -u
+.PHONY: update-fixtures-front
+
 # -- E2E Tests
 
 bootstrap-e2e: ## bootstrap the backend for e2e tests, without frontend
