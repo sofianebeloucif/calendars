@@ -11,7 +11,7 @@ export interface EventFormValues {
   isAllDay: boolean;
   calendarUrl: string;
   /** The people and the resources: a resource is an attendee of the event. */
-  attendees: { email?: string }[];
+  attendees: { email?: string; partstat?: string }[];
   recurrence: IcsRecurrenceRule | undefined;
   alarms: IcsAlarm[];
   videoConferenceUrl: string;
@@ -25,7 +25,8 @@ export interface EventFormValues {
 /**
  * Gives the same key for the same values, so that the form can tell
  * whether the user changed the event. The order of the attendees and the
- * case of their addresses do not count.
+ * case of their addresses do not count. The answer of an attendee counts:
+ * an attendee that the user removes and adds again has to answer again.
  */
 export const formValuesKey = (values: EventFormValues): string =>
   JSON.stringify([
@@ -39,7 +40,9 @@ export const formValuesKey = (values: EventFormValues): string =>
     [
       ...new Set(
         values.attendees.flatMap((attendee) =>
-          attendee.email ? [attendee.email.toLowerCase()] : [],
+          attendee.email
+            ? [`${attendee.email.toLowerCase()} ${attendee.partstat ?? "NEEDS-ACTION"}`]
+            : [],
         ),
       ),
     ].sort(),

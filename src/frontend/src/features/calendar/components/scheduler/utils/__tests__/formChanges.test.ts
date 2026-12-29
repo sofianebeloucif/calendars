@@ -32,6 +32,20 @@ describe("formValuesKey", () => {
     expect(formValuesKey(reordered)).toBe(formValuesKey(values));
   });
 
+  it("counts the answer of an attendee, with no answer as NEEDS-ACTION", () => {
+    const answered = {
+      ...values,
+      attendees: [{ email: "alice@example.com", partstat: "ACCEPTED" }],
+    };
+    const pending = {
+      ...values,
+      attendees: [{ email: "alice@example.com", partstat: "NEEDS-ACTION" }],
+    };
+    const unanswered = { ...values, attendees: [{ email: "alice@example.com" }] };
+    expect(formValuesKey(pending)).not.toBe(formValuesKey(answered));
+    expect(formValuesKey(unanswered)).toBe(formValuesKey(pending));
+  });
+
   it("changes with a value or an attendee", () => {
     expect(formValuesKey({ ...values, title: "Other" })).not.toBe(formValuesKey(values));
     expect(formValuesKey({ ...values, attendees: [{ email: "alice@example.com" }] })).not.toBe(

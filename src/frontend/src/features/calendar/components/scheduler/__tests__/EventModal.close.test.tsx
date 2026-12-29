@@ -61,6 +61,7 @@ let root: Root;
 let container: HTMLElement;
 let onClose = vi.fn<() => void>();
 let onSave = vi.fn(async () => {});
+let onRespond = vi.fn(async () => true);
 
 beforeEach(() => {
   container = document.createElement("div");
@@ -68,6 +69,7 @@ beforeEach(() => {
   root = createRoot(container);
   onClose = vi.fn<() => void>();
   onSave = vi.fn(async () => {});
+  onRespond = vi.fn(async () => true);
 });
 
 afterEach(() => {
@@ -75,7 +77,14 @@ afterEach(() => {
   container.remove();
 });
 
-const renderModal = async () => {
+// The user is a guest of this one, in their own calendar.
+const invitation: Partial<IcsEvent> = {
+  ...meeting,
+  organizer: { email: "owner@example.com" },
+  attendees: [{ email: "me@example.com", partstat: "NEEDS-ACTION" }],
+};
+
+const renderModal = async (event = meeting) => {
   const i18n = createInstance();
   await i18n.init({ lng: "en", resources: {} });
   await act(async () =>
@@ -85,13 +94,13 @@ const renderModal = async () => {
           <EventModal
             isOpen
             mode="edit"
-            event={meeting}
+            event={event}
             calendarUrl={own.url}
             calendars={[own]}
             adapter={adapter}
             onSave={onSave}
             onDelete={vi.fn()}
-            onRespondToInvitation={vi.fn()}
+            onRespondToInvitation={onRespond}
             onClose={onClose}
           />
         </CunninghamProvider>
@@ -189,6 +198,39 @@ describe("EventModal close", () => {
     expect(document.body.querySelector(".attendees-input__suggestions")).toBeNull();
     expect(onClose).not.toHaveBeenCalled();
     expect(discardPrompt()).toBe(false);
+  });
+
+  it("closes without asking after the user answers the invitation", async () => {
+    await renderModal(invitation);
+
+    await click("calendar.event.accept");
+    expect(onRespond).toHaveBeenCalledTimes(1);
+    await click("calendar.event.cancel");
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(discardPrompt()).toBe(false);
+  });
+
+  it("asks when a guest who answered is removed and added again", async () => {
+    await renderModal({
+      ...meeting,
+      attendees: [{ email: "guest@example.com", partstat: "ACCEPTED" }],
+    });
+    await act(async () =>
+      document.body
+        .querySelector(".attendees-input__pill-remove")!
+        .dispatchEvent(new MouseEvent("click", { bubbles: true })),
+    );
+    type(attendeesInput(), "guest@example.com");
+    act(() => {
+      attendeesInput().dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    });
+    expect(document.body.textContent).toContain("guest@example.com");
+
+    await click("calendar.event.cancel");
+
+    expect(onClose).not.toHaveBeenCalled();
+    expect(discardPrompt()).toBe(true);
   });
 
   it("closes without asking after a save", async () => {

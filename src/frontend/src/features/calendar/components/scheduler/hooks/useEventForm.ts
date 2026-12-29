@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cleanEventForDisplay } from "../utils/eventDisplayRules";
-import { formValuesKey } from "../utils/formChanges";
+import { formValuesKey, type EventFormValues } from "../utils/formChanges";
 import {
   formatDateTimeLocal,
   formatDateLocal,
@@ -63,7 +63,7 @@ export const useEventForm = ({
   const [hideAttendees, setHideAttendees] = useState(false);
   const [expandedSections, setExpandedSections] = useState<Set<EventFormSectionId>>(new Set());
   // The values of the event when the form opened it.
-  const [initialValuesKey, setInitialValuesKey] = useState("");
+  const [initialValues, setInitialValues] = useState<EventFormValues | null>(null);
 
   // Reset form when event changes
   useEffect(() => {
@@ -170,26 +170,24 @@ export const useEventForm = ({
       savedDateTimesRef.current = { start: initStart, end: initEnd };
     }
 
-    setInitialValuesKey(
-      formValuesKey({
-        title: event?.summary || "",
-        description: cleaned.description,
-        location: cleaned.location,
-        startDateTime: initStart,
-        endDateTime: initEnd,
-        isAllDay: eventIsAllDay,
-        calendarUrl,
-        attendees: event?.attendees ?? [],
-        recurrence: event?.recurrenceRule,
-        alarms: event?.alarms || [],
-        videoConferenceUrl: cleaned.url,
-        attachments: [],
-        status: event?.status || "CONFIRMED",
-        visibility: event?.class || "PUBLIC",
-        availability: event?.timeTransparent || "OPAQUE",
-        hideAttendees: hidesAttendees(event),
-      }),
-    );
+    setInitialValues({
+      title: event?.summary || "",
+      description: cleaned.description,
+      location: cleaned.location,
+      startDateTime: initStart,
+      endDateTime: initEnd,
+      isAllDay: eventIsAllDay,
+      calendarUrl,
+      attendees: event?.attendees ?? [],
+      recurrence: event?.recurrenceRule,
+      alarms: event?.alarms || [],
+      videoConferenceUrl: cleaned.url,
+      attachments: [],
+      status: event?.status || "CONFIRMED",
+      visibility: event?.class || "PUBLIC",
+      availability: event?.timeTransparent || "OPAQUE",
+      hideAttendees: hidesAttendees(event),
+    });
   }, [event, calendarUrl, mode, organizer?.email]);
 
   // The attendees that the user edits. The split below reads them.
@@ -449,9 +447,21 @@ export const useEventForm = ({
     adapter,
   ]);
 
+  // The attendees as a save writes them: a resource keeps the answer that
+  // it has in the event, and its entry wins over a person with its address.
+  const resourceAttendees = resources
+    .filter((r) => r.email)
+    .map((r) => ({
+      email: r.email,
+      partstat:
+        event?.attendees?.find((a) => a.email.toLowerCase() === r.email!.toLowerCase())?.partstat ??
+        "NEEDS-ACTION",
+    }));
+  const resourceEmails = new Set(resourceAttendees.map((a) => a.email!.toLowerCase()));
+
   // A change that the user undoes is not a change.
   const isDirty =
-    initialValuesKey !== "" &&
+    initialValues !== null &&
     formValuesKey({
       title,
       description,
@@ -460,7 +470,10 @@ export const useEventForm = ({
       endDateTime,
       isAllDay,
       calendarUrl: selectedCalendarUrl,
-      attendees: [...attendees, ...resources],
+      attendees: [
+        ...attendees.filter((a) => !resourceEmails.has(a.email.toLowerCase())),
+        ...resourceAttendees,
+      ],
       recurrence,
       alarms,
       videoConferenceUrl,
@@ -469,7 +482,18 @@ export const useEventForm = ({
       visibility,
       availability,
       hideAttendees,
-    }) !== initialValuesKey;
+    }) !== formValuesKey(initialValues);
+
+  /**
+   * Sets the answer of an attendee that the server already saved. It is not
+   * a change of the form.
+   */
+  const setSavedPartstat = useCallback((email: string, partstat: IcsAttendee["partstat"]) => {
+    const withAnswer = <T extends { email?: string; partstat?: string }>(list: T[]) =>
+      list.map((a) => (a.email?.toLowerCase() === email.toLowerCase() ? { ...a, partstat } : a));
+    setAttendees((prev) => withAnswer(prev));
+    setInitialValues((prev) => prev && { ...prev, attendees: withAnswer(prev.attendees) });
+  }, []);
 
   return {
     // Basic fields
@@ -522,5 +546,6 @@ export const useEventForm = ({
 
     /** Whether the user changed the event since the form opened it. */
     isDirty,
+    setSavedPartstat,
   };
 };

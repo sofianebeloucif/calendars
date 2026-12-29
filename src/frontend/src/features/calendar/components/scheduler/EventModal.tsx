@@ -325,13 +325,7 @@ export const EventModal = ({
     setIsLoading(true);
     try {
       if (!(await onRespondToInvitation(event as IcsEvent, status, option))) return;
-      form.setAttendees((prev) =>
-        prev.map((att) =>
-          user?.email && att.email.toLowerCase() === user.email.toLowerCase()
-            ? { ...att, partstat: status }
-            : att,
-        ),
-      );
+      if (user?.email) form.setSavedPartstat(user.email, status);
     } finally {
       setIsLoading(false);
     }
