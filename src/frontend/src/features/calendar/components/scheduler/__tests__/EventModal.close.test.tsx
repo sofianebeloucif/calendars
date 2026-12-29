@@ -84,7 +84,7 @@ const invitation: Partial<IcsEvent> = {
   attendees: [{ email: "me@example.com", partstat: "NEEDS-ACTION" }],
 };
 
-const renderModal = async (event = meeting) => {
+const renderModal = async (event = meeting, calendarUrl = own.url) => {
   const i18n = createInstance();
   await i18n.init({ lng: "en", resources: {} });
   await act(async () =>
@@ -95,7 +95,7 @@ const renderModal = async (event = meeting) => {
             isOpen
             mode="edit"
             event={event}
-            calendarUrl={own.url}
+            calendarUrl={calendarUrl}
             calendars={[own]}
             adapter={adapter}
             onSave={onSave}
@@ -137,6 +137,15 @@ const discardPrompt = () => document.body.textContent?.includes("calendar.event.
 describe("EventModal close", () => {
   it("closes at once when the user changed nothing", async () => {
     await renderModal();
+
+    await click("calendar.event.cancel");
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(discardPrompt()).toBe(false);
+  });
+
+  it("closes at once when the form picked the default calendar", async () => {
+    await renderModal({ start: meeting.start, end: meeting.end }, "");
 
     await click("calendar.event.cancel");
 

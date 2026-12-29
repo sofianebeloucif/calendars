@@ -195,7 +195,7 @@ export const EventModal = ({
     if (calendarUrl) return;
     const currentIsValid = calendars.some((cal) => cal.url === form.selectedCalendarUrl);
     if (!currentIsValid) {
-      form.setSelectedCalendarUrl(getDefaultCalendar(calendars, visibleCalendarUrls)!.url);
+      form.setDefaultCalendarUrl(getDefaultCalendar(calendars, visibleCalendarUrls)!.url);
     }
     // Depend on the specific form fields used inside this effect rather
     // than the whole ``form`` object — useEventForm returns a new object
@@ -204,7 +204,7 @@ export const EventModal = ({
     // could amplify into a "Maximum update depth" loop together with
     // any sibling effect that also setState's on render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, calendars, calendarUrl, form.selectedCalendarUrl, form.setSelectedCalendarUrl]);
+  }, [isOpen, calendars, calendarUrl, form.selectedCalendarUrl, form.setDefaultCalendarUrl]);
 
   // Check if current user is invited.
   // We deliberately exclude:

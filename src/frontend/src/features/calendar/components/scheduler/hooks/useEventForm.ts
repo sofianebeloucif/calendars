@@ -495,6 +495,15 @@ export const useEventForm = ({
     setInitialValues((prev) => prev && { ...prev, attendees: withAnswer(prev.attendees) });
   }, []);
 
+  /**
+   * Selects the calendar that the form picks when the caller gave none. The
+   * user did not choose it, so it is not a change of the form.
+   */
+  const setDefaultCalendarUrl = useCallback((url: string) => {
+    setSelectedCalendarUrl(url);
+    setInitialValues((prev) => prev && { ...prev, calendarUrl: url });
+  }, []);
+
   return {
     // Basic fields
     title,
@@ -509,6 +518,7 @@ export const useEventForm = ({
     setEndDateTime,
     selectedCalendarUrl,
     setSelectedCalendarUrl,
+    setDefaultCalendarUrl,
     isAllDay,
 
     // Complex fields
