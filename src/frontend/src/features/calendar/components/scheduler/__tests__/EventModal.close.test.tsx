@@ -277,19 +277,28 @@ describe("EventModal close", () => {
     expect(discardPrompt()).toBe(true);
   });
 
-  it("keeps the addresses of the attendee field when its section folds", async () => {
+  it("keeps the attendee section open while its field holds text", async () => {
     await renderModal();
     type(attendeesInput(), "one@example.com, two@example.com");
-    await toggleAttendees();
-    expect(document.body.querySelector(".attendees-input__field")).toBeNull();
 
+    await toggleAttendees();
+
+    expect(attendeesInput().value).toBe("one@example.com, two@example.com");
+    expect(button("calendar.event.save")?.disabled).toBe(true);
     await click("calendar.event.cancel");
     expect(onClose).not.toHaveBeenCalled();
     expect(discardPrompt()).toBe(true);
+  });
 
-    await click("calendar.event.keepEditing");
+  it("folds the attendee section once its field is empty", async () => {
+    await renderModal();
+    type(attendeesInput(), "one@example.com, two@example.com");
+    type(attendeesInput(), "");
+
     await toggleAttendees();
-    expect(attendeesInput().value).toBe("one@example.com, two@example.com");
+
+    expect(document.body.querySelector(".attendees-input__field")).toBeNull();
+    expect(button("calendar.event.save")?.disabled).toBe(false);
   });
 
   it("closes on Escape when the attendee field holds a search", async () => {

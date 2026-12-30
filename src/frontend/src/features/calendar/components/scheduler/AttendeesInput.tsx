@@ -17,7 +17,6 @@ import {
   addInvitees,
   countPendingAttendees,
   filterSuggestions,
-  isValidEmail,
   parseAttendeeList,
 } from "./attendees-utils";
 import type { GroupAttendees } from "./hooks/useGroupAttendees";
@@ -33,8 +32,6 @@ interface AttendeesInputProps {
   organizer?: IcsOrganizer;
   /** Address of an attendee that the user cannot remove. */
   lockedEmail?: string;
-  /** Reports whether the input holds non-empty text that isn't a valid email. */
-  onPendingInvalidChange?: (invalid: boolean) => void;
   /**
    * The text of the input. The form keeps it, so that it stays when the
    * section folds. Without it, the input keeps its own text.
@@ -56,7 +53,6 @@ export function AttendeesInput({
   organizerEmail,
   organizer,
   lockedEmail,
-  onPendingInvalidChange,
   draft,
   onDraftChange,
   groups,
@@ -114,13 +110,6 @@ export function AttendeesInput({
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
-
-  // Surface unsubmitted-but-invalid input so the parent (event modal) can keep
-  // Save disabled instead of silently dropping a half-typed attendee on save.
-  useEffect(() => {
-    onPendingInvalidChange?.(trimmedInput !== "" && !isValidEmail(trimmedInput));
-    return () => onPendingInvalidChange?.(false);
-  }, [trimmedInput, onPendingInvalidChange]);
 
   const addAttendees = useCallback(
     (text: string, fullName?: string) => {

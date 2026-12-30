@@ -23,7 +23,7 @@ import { RecurrenceSection } from "./event-modal-sections/RecurrenceSection";
 import { LocationSection } from "./event-modal-sections/LocationSection";
 import { VideoConferenceSection } from "./event-modal-sections/VideoConferenceSection";
 import { AttendeesSection } from "./event-modal-sections/AttendeesSection";
-import { countPendingAttendees } from "./attendees-utils";
+import { countPendingAttendees, isValidEmail } from "./attendees-utils";
 import { GuestListSetting } from "./event-modal-sections/GuestListSetting";
 import { HiddenGuestListNote } from "./event-modal-sections/HiddenGuestListNote";
 import { hidesAttendees } from "@/features/calendar/services/dav/helpers/ics";
@@ -43,7 +43,12 @@ import { Meet, Pin, Calendar, Edit, Lock } from "@gouvfr-lasuite/ui-components/i
 
 import type { IcsAttendee, IcsEvent, IcsOrganizer } from "ts-ics";
 
-import type { EventModalProps, RecurringDeleteOption, RecurringEditOption } from "./types";
+import type {
+  EventFormSectionId,
+  EventModalProps,
+  RecurringDeleteOption,
+  RecurringEditOption,
+} from "./types";
 import { getDefaultCalendar } from "@/features/calendar/utils/calendar-order";
 import {
   changeAttendees,
@@ -76,9 +81,6 @@ export const EventModal = ({
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showDiscardModal, setShowDiscardModal] = useState(false);
   const [showEditRecurringModal, setShowEditRecurringModal] = useState(false);
-  // True while the attendees field holds half-typed, invalid text — blocks Save
-  // so we never silently drop a would-be attendee.
-  const [attendeesPendingInvalid, setAttendeesPendingInvalid] = useState(false);
   const [pendingRsvpStatus, setPendingRsvpStatus] = useState<
     "ACCEPTED" | "TENTATIVE" | "DECLINED" | null
   >(null);
@@ -281,6 +283,18 @@ export const EventModal = ({
     }
   };
 
+  // True while the attendee field holds text that is not one valid
+  // address: it blocks Save, so that a save never drops a would-be
+  // attendee. The form keeps that text, so it holds when the section folds.
+  const attendeeDraft = form.attendeeDraft.trim();
+  const attendeesPendingInvalid = attendeeDraft !== "" && !isValidEmail(attendeeDraft);
+  // The section stays open while its field holds text: what blocks Save, or
+  // waits for Enter, stays in sight.
+  const toggleSection = (id: EventFormSectionId) => {
+    if (id === "attendees" && attendeeDraft !== "" && form.isSectionExpanded(id)) return;
+    form.toggleSection(id);
+  };
+
   // The valid addresses in the attendee field that the user did not add yet.
   const attendeesPendingCount = countPendingAttendees(
     form.attendeeDraft,
@@ -451,7 +465,7 @@ export const EventModal = ({
               <SectionPills
                 pills={pills}
                 isSectionExpanded={form.isSectionExpanded}
-                onToggle={form.toggleSection}
+                onToggle={toggleSection}
               />
             )}
             <div className="event-modal__footer-actions">
@@ -577,7 +591,6 @@ export const EventModal = ({
                 organizerEmail={attendeesOrganizerEmail}
                 organizer={organizer}
                 lockedEmail={previousOrganizer?.email}
-                onPendingInvalidChange={setAttendeesPendingInvalid}
                 draft={form.attendeeDraft}
                 onDraftChange={form.setAttendeeDraft}
                 groups={groups}
