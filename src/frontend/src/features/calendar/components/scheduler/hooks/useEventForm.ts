@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cleanEventForDisplay } from "../utils/eventDisplayRules";
 import {
   formatDateTimeLocal,
   formatDateLocal,
   parseDateTimeLocal,
   parseDateLocal,
+  toFormTimes,
 } from "../utils/dateFormatters";
 
 import type {
@@ -46,6 +47,7 @@ export const useEventForm = ({
   const [location, setLocation] = useState("");
   const [startDateTime, setStartDateTime] = useState("");
   const [endDateTime, setEndDateTime] = useState("");
+  const [shownDateTimes, setShownDateTimes] = useState({ start: "", end: "", allDay: false });
   // Stash full datetime strings so toggling all-day off restores the original times
   const savedDateTimesRef = useRef({ start: "", end: "" });
   const [selectedCalendarUrl, setSelectedCalendarUrl] = useState(calendarUrl);
@@ -158,6 +160,7 @@ export const useEventForm = ({
       }
     }
 
+    setShownDateTimes({ start: initStart, end: initEnd, allDay: eventIsAllDay });
     setStartDateTime(initStart);
     setEndDateTime(initEnd);
 
@@ -425,7 +428,14 @@ export const useEventForm = ({
     adapter,
   ]);
 
+  // The times before the edits of the user, in the format of toIcsEvent.
+  const shownTimes = useMemo(
+    () => toFormTimes(shownDateTimes.start, shownDateTimes.end, shownDateTimes.allDay),
+    [shownDateTimes],
+  );
+
   return {
+    shownTimes,
     // Basic fields
     title,
     setTitle,
