@@ -69,7 +69,7 @@ import {
   withPartstat,
 } from "./helpers/rsvp";
 import { withSeriesChange } from "./helpers/series";
-import { isKnownTimezone, toWallClock } from "./helpers/timezone";
+import { isKnownTimezone, toWallClock, toOccurrenceInstant } from "./helpers/timezone";
 import { buildFreeBusyRequestIcs } from "./helpers/freebusy-builder";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -1057,23 +1057,19 @@ export class CalDavService {
         events: [],
       };
 
-      const existingIndex =
-        icsCalendar.events?.findIndex((e) => {
-          if (e.uid !== params.event.uid) return false;
-          // Source event update: match by UID + no recurrenceId
-          if (!params.event.recurrenceId) return !e.recurrenceId;
-          // Override update: match by UID + specific recurrenceId value
-          if (!e.recurrenceId) return false;
-          const paramRecId = params.event.recurrenceId.value;
-          const eRecId = e.recurrenceId.value;
-          return (
-            eRecId.date.getTime() === paramRecId.date.getTime() ||
-            eRecId.local?.date.getTime() === paramRecId.local?.date.getTime()
-          );
-        }) ?? -1;
+      const { uid, recurrenceId } = params.event;
+      const occurrence = recurrenceId && toOccurrenceInstant(recurrenceId.value).getTime();
+      const isStored = (e: IcsEvent): boolean =>
+        e.uid === uid && e.recurrenceId?.value.date.getTime() === occurrence;
+      const stored = icsCalendar.events ?? [];
+      // Without exactly one match, a write could change or remove another event.
+      if (stored.length > 0 && stored.filter(isStored).length !== 1) {
+        throw new Error("Source event not found");
+      }
+      const existingIndex = stored.findIndex(isStored);
       if (existingIndex >= 0 && icsCalendar.events) {
         const oldEvent = icsCalendar.events[existingIndex];
-        const updatedEvent = { ...params.event };
+        const updatedEvent = { ...params.event, recurrenceId: oldEvent.recurrenceId };
         updatedEvent.sequence = (updatedEvent.sequence ?? 0) + 1;
 
         // On a reschedule (time/RRULE change), clear every attendee's
